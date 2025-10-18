@@ -1,0 +1,35 @@
+
+
+-------------------------------------------------
+# 1️⃣ Activate your virtual environment
+. .\.venv\Scripts\Activate.ps1
+
+# 2️⃣ Set Hugging Face environment variables
+$env:HF_HOME = "$env:USERPROFILE\.huggingface"
+$env:HF_TOKEN = ""
+
+# 3️⃣ Move to the folder to deploy
+Set-Location ".\1_foundations"
+
+# 4️⃣ Define files/folders to skip
+$skipFiles = @(".env", "1_lab1.ipynb", "2_lab2.ipynb", "3_lab3.ipynb", "4_lab4.ipynb")
+$skipFolders = @("community_contributions")
+
+# 5️⃣ Clean Python cache files and skip large files
+Get-ChildItem -Recurse | Where-Object {
+    ($skipFiles -notcontains $_.Name) -and
+    ($skipFolders -notcontains $_.Directory.Name) -and
+    ($_.Length -lt 50MB -or $_.PSIsContainer)
+} | ForEach-Object {
+    if ($_.PSIsContainer -and $_.Name -eq "__pycache__") {
+        Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# 6️⃣ Ensure requirements.txt exists
+if (-not (Test-Path "requirements.txt")) {
+    "gradio`n" | Out-File -FilePath requirements.txt -Encoding utf8
+}
+
+# 7️⃣ Deploy your Gradio app
+gradio deploy
